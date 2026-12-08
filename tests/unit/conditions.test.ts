@@ -1,4 +1,3 @@
-import device from 'current-device';
 import {
   ElementIsHovered,
   IsMobileDevice,
@@ -13,18 +12,10 @@ import {
   type Context
 } from '../../src';
 
-jest.mock('current-device', () => ({
-  __esModule: true,
-  default: {
-    mobile: jest.fn()
-  }
-}));
-
-const mockedDevice = device as unknown as { mobile: jest.Mock<boolean, []> };
-
 function createContext(overrides: Partial<Context> = {}): Context {
   return {
     userId: 'user_123',
+    userIdSource: 'explicit',
     duration: {
       site: 1000,
       page: 500
@@ -44,10 +35,6 @@ function createContext(overrides: Partial<Context> = {}): Context {
 }
 
 describe('conditions', () => {
-  afterEach(() => {
-    mockedDevice.mobile.mockReset();
-  });
-
   it('evaluates page and site duration thresholds', () => {
     expect(new TimeOnPage(500).evaluate(createContext())).toBe(true);
     expect(new TimeOnPage(501).evaluate(createContext())).toBe(false);
@@ -72,10 +59,10 @@ describe('conditions', () => {
   });
 
   it('detects whether the current device is mobile', () => {
-    mockedDevice.mobile.mockReturnValueOnce(true);
+    jest.spyOn(navigator, 'userAgent', 'get').mockReturnValue('iPhone');
     expect(new IsMobileDevice().evaluate()).toBe(true);
 
-    mockedDevice.mobile.mockReturnValueOnce(false);
+    jest.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Android tablet');
     expect(new IsMobileDevice().evaluate()).toBe(false);
   });
 
