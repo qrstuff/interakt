@@ -1,5 +1,66 @@
 import { expect, test } from '@playwright/test';
 
+test('consentless context never loads FingerprintJS and teardown cancels pending evaluation', async ({
+  page
+}) => {
+  const fingerprintRequests: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('@fingerprintjs') || request.url().includes('openfpcdn'))
+      fingerprintRequests.push(request.url());
+  });
+  await page.goto('/tests/e2e/site/');
+  const observed = await page.evaluate(async () => {
+    // Vite resolves this URL in the browser, not in the Playwright runner.
+    const entry = '/src/index.ts';
+    const { Interakt, ContextSnapshot } = await import(entry);
+    localStorage.clear();
+    sessionStorage.clear();
+    const snapshot = new ContextSnapshot(
+      undefined,
+      () => false,
+      () => false
+    );
+    const context = await snapshot.build();
+    let finish!: (matches: boolean) => void;
+    let started!: () => void;
+    const evaluating = new Promise<void>((resolve) => {
+      started = resolve;
+    });
+    const matches = new Promise<boolean>((resolve) => {
+      finish = resolve;
+    });
+    let called = false;
+    const hatch = new Interakt({
+      fingerprintConsent: () => false,
+      storageConsent: () => false,
+      conditions: [
+        {
+          evaluate: () => {
+            started();
+            return matches;
+          }
+        }
+      ],
+      callback: () => {
+        called = true;
+      }
+    });
+    const pending = hatch.setUp();
+    await evaluating;
+    hatch.destroy();
+    finish(true);
+    await pending;
+    return {
+      id: context.userId,
+      called,
+      local: localStorage.getItem('userId'),
+      history: sessionStorage.getItem('history')
+    };
+  });
+  expect(observed).toEqual({ id: null, called: false, local: null, history: null });
+  expect(fingerprintRequests).toEqual([]);
+});
+
 test('shows the timed Bootstrap modal after enough time on page', async ({ page }) => {
   await page.goto('/tests/e2e/site/');
 

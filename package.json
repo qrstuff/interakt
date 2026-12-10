@@ -1,6 +1,6 @@
 {
   "name": "interakt",
-  "version": "0.2.0",
+  "version": "0.3.0-fp5.0",
   "description": "Reusable condition matcher for pricing, signup, and checkout recovery flows.",
   "type": "module",
   "author": {
@@ -53,7 +53,7 @@
     "dev": "vite --host 127.0.0.1",
     "build": "vite build && tsc -p tsconfig.build.json",
     "test": "jest --runInBand",
-    "test:e2e": "playwright test",
+    "test:e2e": "npm run build && playwright test",
     "lint": "eslint .",
     "format": "prettier --check .",
     "typecheck": "tsc --noEmit",
@@ -61,7 +61,7 @@
     "pack:dry-run": "npm pack --dry-run"
   },
   "dependencies": {
-    "@fingerprintjs/fingerprintjs": "^4.6.2",
+    "@fingerprintjs/fingerprintjs": "5.3.0",
     "current-device": "^2.0.2"
   },
   "devDependencies": {
